@@ -12,3 +12,10 @@ jupyter
 nbformat>=5.10
 nbclient>=0.10
 tqdm
+# Ⅱ（第8回〜）
+transformers>=5.0
+peft>=0.17
+optuna>=4.0
+mlflow>=3.0
+gradio>=5.0
+scikit-learn>=1.5
