@@ -1,9 +1,9 @@
-"""Ⅱ（第8回〜）：自分の課題の写真を「学習用」と「評価用」に分けてそろえ，評価用を決める（第14回まで変えない）．
+"""Ⅱ（第8回〜）：自分の課題の写真を「学習用」と「テスト（評価）用」に分けてそろえ，テスト（評価）用を決める（第14回まで変えない）．
 
     python setup/prepare_mydata.py --c2     # assets/c2photos/{train,eval}/<クラス名>/ → assets/c2data/
     from common.c2data import data_dir, load_split, fix_split
 
-評価用は第8回で決めて，第14回まで変えない（results/c2_split.csv に一覧と指紋を残す）．
+テスト（評価）用は第8回で決めて，第14回まで変えない（results/c2_split.csv に一覧と指紋を残す）．
 """
 import csv
 import hashlib
@@ -72,7 +72,7 @@ def _read_split():
 
 
 def fix_split(root=None, force=False):
-    """学習用・評価用の一覧と指紋（md5）を results/c2_split.csv に書く．第14回まで変えない評価用の記録．
+    """学習用・テスト（評価）用の一覧と指紋（md5）を results/c2_split.csv に書く．第14回まで変えないテスト（評価）用の記録．
     記録が既にあり中身が違うときは上書きしない（撮り直したときだけ force=True）．"""
     root = Path(root or data_dir())
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -82,31 +82,31 @@ def fix_split(root=None, force=False):
         rows += [{"split": split, "class": classes[y], "file": p.name, "md5": _md5(p)} for p, y in items]
     same = {r["md5"] for r in rows if r["split"] == "train"} & {r["md5"] for r in rows if r["split"] == "eval"}
     if same:
-        print(f"注意：学習用と評価用にまったく同じ写真が {len(same)} 枚ある（リーク）．どちらかから消して (1) からやり直す")
+        print(f"注意：学習用とテスト（評価）用にまったく同じ写真が {len(same)} 枚ある（リーク）．どちらかから消して (1) からやり直す")
     if SPLIT_CSV.exists():
         if _read_split() == rows:
-            print(f"評価用は記録どおり（{SPLIT_CSV.name}・{len(rows)} 枚）")
+            print(f"テスト（評価）用は記録どおり（{SPLIT_CSV.name}・{len(rows)} 枚）")
             return rows
         if not force:
-            raise RuntimeError("評価用はもう決めて記録してある（写真が記録と違う）．今日撮り直したときだけ fix_split(root, force=True) で書き直す")
+            raise RuntimeError("テスト（評価）用はもう決めて記録してある（写真が記録と違う）．今日撮り直したときだけ fix_split(root, force=True) で書き直す")
     with open(SPLIT_CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["split", "class", "file", "md5"])
         w.writeheader()
         w.writerows(rows)
-    print(f"→ {SPLIT_CSV} に {len(rows)} 枚を記録した（記録した評価用を第14回まで使う）")
+    print(f"→ {SPLIT_CSV} に {len(rows)} 枚を記録した（記録したテスト（評価）用を第14回まで使う）")
     return rows
 
 
 def check_fixed(root=None):
-    """評価用が第8回の記録から変わっていないかを確かめる（第9回以降の最初に呼ぶ）．"""
+    """テスト（評価）用が第8回の記録から変わっていないかを確かめる（第9回以降の最初に呼ぶ）．"""
     if not SPLIT_CSV.exists():
         raise FileNotFoundError("results/c2_split.csv がありません．第8回 演習1 の (5) を実行する")
     saved = {(r["class"], r["file"]): r["md5"] for r in _read_split() if r["split"] == "eval"}
     items, classes = load_split("eval", root)
     now = {(classes[y], p.name): _md5(p) for p, y in items}
     if now != saved:
-        raise RuntimeError("評価用の写真が第8回から変わっています．評価用は入れ替えない（変えたなら第8回 演習1 からやり直す）")
-    print(f"評価用は第8回のまま（{len(now)} 枚）")
+        raise RuntimeError("テスト（評価）用の写真が第8回から変わっています．テスト（評価）用は入れ替えない（変えたなら第8回 演習1 からやり直す）")
+    print(f"テスト（評価）用は第8回のまま（{len(now)} 枚）")
 
 
 # ---------------------------------------------------------------- リークの点検（似た写真を探す）
@@ -132,18 +132,18 @@ def embed(paths, device):
 
 
 def check_sim(sim, f_tr, f_ev):
-    """受講者が書いた類似度の表を確かめる：形が（学習用 × 評価用）で，値が −1〜1 か．"""
+    """受講者が書いた類似度の表を確かめる：形が（学習用 × テスト（評価）用）で，値が −1〜1 か．"""
     sim = np.asarray(sim)
     if sim.shape != (len(f_tr), len(f_ev)):
-        raise RuntimeError(f"sim の形は（学習用の枚数 {len(f_tr)} × 評価用の枚数 {len(f_ev)}）．いまは {sim.shape}．.T を付けたか")
+        raise RuntimeError(f"sim の形は（学習用の枚数 {len(f_tr)} × テスト（評価）用の枚数 {len(f_ev)}）．いまは {sim.shape}．.T を付けたか")
     if not np.allclose(sim[0, 0], float(f_tr[0] @ f_ev[0]), atol=1e-4) or sim.max() > 1.0001:
         raise RuntimeError("値が違う．長さ 1 にそろえた特徴どうしの内積（@）がコサイン類似度になる")
     print(f"sim OK：{sim.shape[0]} × {sim.shape[1]} の表．値は {sim.min():.2f}〜{sim.max():.2f}")
 
 
 def close_pairs(sim, root=None):
-    """評価用の写真ごとに一番似ている学習用の写真を選び，その組を似ている順に返す（評価用 1 枚につき 1 組）．
-    同じ評価用の写真が何組も並ぶと，ほかの評価用を点検できないため．"""
+    """テスト（評価）用の写真ごとに一番似ている学習用の写真を選び，その組を似ている順に返す（テスト（評価）用 1 枚につき 1 組）．
+    同じテスト（評価）用の写真が何組も並ぶと，ほかのテスト（評価）用を点検できないため．"""
     tr, classes = load_split("train", root)
     ev, _ = load_split("eval", root)
     best = np.asarray(sim).argmax(0)
