@@ -63,6 +63,7 @@ def evidence_check(answers, *tables, min_chars=40):
     nums = set()
     for t in tables:
         vals = [v for v in t.select_dtypes("number").to_numpy().ravel() if v == v]
+        vals += [abs(v) for v in vals]   # 「-3.0」と書いても，数字の部分（3.0）で照らし合わせる
         nums |= {f"{v:.1f}" for v in vals} | {f"{v:.2f}" for v in vals}   # 類似度（例 0.88）は小数 2 けた
     wrong = []
     for name, text in answers.items():
