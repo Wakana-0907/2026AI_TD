@@ -272,9 +272,9 @@ def dino_qk(x, device="cpu"):
     """DINOv2（small）の最後の層の q・k（6 ヘッド × 257 語 × 64）と，モデル自身が出した Attention（6 × 257 × 257）を返す．"""
     m = _dino(device)
     att = m.encoder.layer[-1].attention
-    att = getattr(att, "attention", att)          # transformers 4 系は .attention.attention，5 系は .attention
-    q_lin = getattr(att, "query", None) or att.q_proj
-    k_lin = getattr(att, "key", None) or att.k_proj
+    att = getattr(att, "attention", att)          # transformers 5.2x 以降は 1 段浅い
+    wq = att.q_proj if hasattr(att, "q_proj") else att.query   # 名前も query → q_proj に変わった
+    wk = att.k_proj if hasattr(att, "k_proj") else att.key
     box = {}
     def grab(mod, args, kwargs):
         box["h"] = args[0] if args else kwargs["hidden_states"]   # 何も返さない（入力は変えない）
@@ -285,7 +285,7 @@ def dino_qk(x, device="cpu"):
         h.remove()
     hs = box["h"]
     split = lambda t: t.view(1, -1, 6, 64).transpose(1, 2)[0]
-    return split(q_lin(hs)).cpu(), split(k_lin(hs)).cpu(), out.attentions[-1][0].cpu()
+    return split(wq(hs)).cpu(), split(wk(hs)).cpu(), out.attentions[-1][0].cpu()
 
 
 def split_heads(t, heads=2):
