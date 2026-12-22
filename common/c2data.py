@@ -18,7 +18,7 @@ from .mydata import _classes, prepare
 
 PHOTOS = ASSETS / "c2photos"     # 自分で撮った写真：train/<クラス>/・eval/<クラス>/
 DATA = ASSETS / "c2data"         # そろえたもの（長い辺 256 画素の JPEG）
-SUBSTITUTE = ASSETS / "woof3"    # 教員の動作確認用（犬 3 種）．環境変数 C2_DEMO=1 のときだけ使う
+SUBSTITUTE = ASSETS / os.environ.get("C2_DEMO_DATA", "woof3")    # 教員の動作確認用（既定は犬 3 種）．環境変数 C2_DEMO=1 のときだけ使う
 SPLIT_CSV = RESULTS / "c2_split.csv"
 SPLITS = {"train": (20, 40), "eval": (10, 20)}   # 分け方：(最低枚数, 勧める枚数)
 N_CLASSES = 3

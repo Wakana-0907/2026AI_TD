@@ -19,3 +19,4 @@ optuna>=4.0
 mlflow>=3.0
 gradio>=5.0
 scikit-learn>=1.5
+pretty_midi>=0.2.10   # 第9回 オプション課題（MIDI を読む）
